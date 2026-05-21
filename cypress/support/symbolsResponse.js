@@ -7,6 +7,7 @@ function parseSymbolsResponse(body) {
   if (body?.success === false || body?.error) {
     return {
       success: false,
+      data: null,
       symbols: null,
       error: body.error,
     };

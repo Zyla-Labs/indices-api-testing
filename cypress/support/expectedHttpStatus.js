@@ -219,6 +219,13 @@ const TIMESERIES_BEHAVIOR_ISSUES = [
     current: HTTP.OK,
     note: 'La documentación indica no usar la fecha actual como end_date.',
   },
+  {
+    errorType: 'timeframe_over_plan_limit',
+    endpoint: 'GET /timeseries',
+    expected: HTTP.BAD_REQUEST,
+    current: HTTP.OK,
+    note: 'Rango mayor al límite del plan responde 200 en lugar de timeframe_too_long.',
+  },
 ];
 
 const FLUCTUATION_ERRORS = {

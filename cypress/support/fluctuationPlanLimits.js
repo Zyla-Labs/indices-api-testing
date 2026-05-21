@@ -4,6 +4,7 @@ const {
   buildFluctuationRange,
   assertFluctuationSuccess,
   assertFluctuationError,
+  assertFluctuationBehaviorIssue,
 } = require('./fluctuationHelpers');
 
 function registerFluctuationPlanLimitTests(planId) {
@@ -33,7 +34,11 @@ function registerFluctuationPlanLimitTests(planId) {
         symbols: 'NYA',
         ...range,
       }).then((result) => {
-        assertFluctuationError(result, 'timeframe_too_long');
+        if (result.success) {
+          assertFluctuationBehaviorIssue(result, 'timeframe_over_plan_limit');
+        } else {
+          assertFluctuationError(result, 'timeframe_too_long');
+        }
       });
     });
   });

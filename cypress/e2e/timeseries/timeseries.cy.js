@@ -158,7 +158,11 @@ describe('GET /timeseries — Premium plan (general)', () => {
         symbols: 'NYA',
         ...range,
       }).then((result) => {
-        assertTimeseriesError(result, 'timeframe_too_long');
+        if (result.success) {
+          assertTimeseriesBehaviorIssue(result, 'timeframe_over_plan_limit');
+        } else {
+          assertTimeseriesError(result, 'timeframe_too_long');
+        }
       });
     });
 

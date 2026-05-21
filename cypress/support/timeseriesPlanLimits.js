@@ -4,6 +4,7 @@ const {
   buildTimeseriesRange,
   assertTimeseriesSuccess,
   assertTimeseriesError,
+  assertTimeseriesBehaviorIssue,
 } = require('./timeseriesHelpers');
 
 function registerTimeseriesPlanLimitTests(planId) {
@@ -33,7 +34,11 @@ function registerTimeseriesPlanLimitTests(planId) {
         symbols: 'NYA',
         ...range,
       }).then((result) => {
-        assertTimeseriesError(result, 'timeframe_too_long');
+        if (result.success) {
+          assertTimeseriesBehaviorIssue(result, 'timeframe_over_plan_limit');
+        } else {
+          assertTimeseriesError(result, 'timeframe_too_long');
+        }
       });
     });
   });

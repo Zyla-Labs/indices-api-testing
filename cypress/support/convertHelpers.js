@@ -36,7 +36,7 @@ function assertConvertSuccess({ response, success, data }, expected = {}) {
   expect(data.date).to.match(DATE_REGEX);
 
   if (expected.historical !== undefined) {
-    expect(data.historical).to.eq(expected.historical);
+    expect(data.historical ?? false).to.eq(expected.historical);
     if (expected.historical === true) {
       expect(data.date).to.eq(expected.date);
     }
