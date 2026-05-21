@@ -1,8 +1,10 @@
 name: Indices API Tests
 
 on:
+  push:
+    branches: [master]
   schedule:
-    - cron: '0 12 * * 1-5' # Lunes a viernes 9:00 ARG (UTC-3 → 12:00 UTC)
+    - cron: '0 12 * * 1-5' # Lun-Vie 9:00 ARG (12:00 UTC)
   workflow_dispatch:
 
 jobs:
