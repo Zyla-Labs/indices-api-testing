@@ -1,0 +1,10 @@
+node_modules/
+cypress/videos/
+cypress/screenshots/
+cypress/downloads/
+cypress/results/
+cypress/reports/
+vercel-dist/
+public/
+.env
+cypress.env.json

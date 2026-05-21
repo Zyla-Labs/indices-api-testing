@@ -1,0 +1,89 @@
+name: Indices API Tests
+
+on:
+  schedule:
+    - cron: '0 12 * * 1-5' # Lunes a viernes 9:00 ARG (UTC-3 → 12:00 UTC)
+  workflow_dispatch:
+
+jobs:
+  cypress-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Create cypress.env.json
+        env:
+          CYPRESS_ENV_JSON: ${{ secrets.CYPRESS_ENV_JSON }}
+        run: |
+          if [ -z "$CYPRESS_ENV_JSON" ]; then
+            echo "::error::Secret CYPRESS_ENV_JSON is not set. Paste the full contents of cypress.env.example.json with real API keys."
+            exit 1
+          fi
+          printf '%s' "$CYPRESS_ENV_JSON" > cypress.env.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Clean previous results
+        run: rm -rf cypress/results/*.json cypress/results/*.html || true
+
+      - name: Run Cypress tests
+        run: |
+          mkdir -p cypress/results
+          npx cypress run \
+            --reporter mochawesome \
+            --reporter-options reportDir=cypress/results,overwrite=false,html=true,json=true \
+            --spec "cypress/e2e/**/*.cy.js"
+        continue-on-error: true
+
+      - name: Merge Mochawesome reports
+        if: always()
+        run: |
+          if ls cypress/results/*.json 1> /dev/null 2>&1; then
+            npx mochawesome-merge cypress/results/*.json > cypress/results/mochawesome-final.json || echo '{}' > cypress/results/mochawesome-final.json
+          else
+            echo '{}' > cypress/results/mochawesome-final.json
+          fi
+
+      - name: Generate HTML Report
+        if: always()
+        run: |
+          mkdir -p vercel-dist
+          if [ -s cypress/results/mochawesome-final.json ] && [ "$(cat cypress/results/mochawesome-final.json)" != "{}" ]; then
+            npx marge cypress/results/mochawesome-final.json -f index -o vercel-dist
+          else
+            echo "<html><body><h2>No test results found</h2></body></html>" > vercel-dist/index.html
+          fi
+
+      - name: Deploy to Vercel
+        if: always()
+        run: |
+          npx vercel deploy \
+            --prod \
+            --token=${{ secrets.VERCEL_TOKEN }} \
+            --cwd=vercel-dist \
+            --yes \
+            --name indices-api-tests
+
+      - name: Send Slack Notification
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL not set, skipping notification."
+            exit 0
+          fi
+          REPORT_URL="https://indices-api-tests.vercel.app/index.html"
+          curl -X POST -H 'Content-type: application/json' \
+            --data "{\"text\": \"Cypress tests finished for Indices API. Report: ${REPORT_URL}\"}" \
+            "$SLACK_WEBHOOK_URL"
