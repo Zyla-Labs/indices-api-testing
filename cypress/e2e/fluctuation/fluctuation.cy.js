@@ -10,6 +10,7 @@ const {
   assertFluctuationRateShape,
 } = require('../../support/fluctuationHelpers');
 const { formatDateISO } = require('../../support/historicalHelpers');
+const { formatUtcDate, lastBusinessDayUtc } = require('../../support/sessionDay');
 
 describe('GET /fluctuation — Premium plan (general)', () => {
   const endDate = getFluctuationEndDate();
@@ -58,6 +59,21 @@ describe('GET /fluctuation — Premium plan (general)', () => {
         });
         expect(result.data.start_date).to.eq(result.data.end_date);
         assertFluctuationRateShape(result.data.rates.NYA, 'NYA');
+      });
+    });
+
+    it('uses the last business day with a session, not calendar today', () => {
+      const sessionDay = lastBusinessDayUtc();
+      const today = formatUtcDate(new Date());
+      expect(sessionDay).to.not.eq(today);
+
+      const range = buildFluctuationRange(5, sessionDay);
+      cy.getFluctuation(PREMIUM_API_KEY, {
+        ...range,
+        symbols: 'NYA',
+        base: 'USD',
+      }).then((result) => {
+        assertFluctuationSuccess(result, { ...range, symbols: 'NYA', base: 'USD' });
       });
     });
 
