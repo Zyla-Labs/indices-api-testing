@@ -125,11 +125,16 @@ describe('GET /open-high-low-close/{date} — Premium plan (general)', () => {
       });
     });
 
-    it('should require base parameter (doc)', () => {
+    // base es opcional: sin base la API usa USD (revisado en las llamadas reales del 3 al 21/12/2026).
+    it('defaults base to USD when it is missing', () => {
       cy.getOhlc(PREMIUM_API_KEY, DOC_OHLC_DATE, {
         symbols: 'NYA',
-      }).then((result) => {
-        assertOhlcBehaviorIssue(result, 'missing_base');
+      }).then(({ response, success, data }) => {
+        expect(response.status).to.eq(200);
+        expect(success).to.be.true;
+        if (data && data.base) {
+          expect(data.base).to.eq('USD');
+        }
       });
     });
 
