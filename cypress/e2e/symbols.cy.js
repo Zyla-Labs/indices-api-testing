@@ -2,10 +2,13 @@ const { PREMIUM_API_KEY } = require('../support/apiConfig');
 const { ACTIVE_ALL, ACTIVE_ALL_CODES } = require('../support/activeSymbols');
 const { HTTP } = require('../support/expectedHttpStatus');
 const { assertSymbolsError } = require('../support/symbolsHelpers');
-// La respuesta trae, junto a los símbolos, la clave available_from (objeto código → fecha).
+// Junto a los símbolos, la respuesta trae dos claves de metadatos (SymbolListing::withCoverage):
+// available_from (código → fecha) y currency (código → moneda nativa).
 const COVERAGE_KEY = 'available_from';
+const CURRENCY_KEY = 'currency';
+const META_KEYS = [COVERAGE_KEY, CURRENCY_KEY];
 const symbolEntries = (symbols) =>
-  Object.entries(symbols).filter(([code]) => code !== COVERAGE_KEY);
+  Object.entries(symbols).filter(([code]) => !META_KEYS.includes(code));
 
 const SAMPLE_SYMBOLS = [
   { code: '000001', name: 'SSE Composite' },
@@ -52,6 +55,19 @@ describe('GET /symbols — Premium plan', () => {
       cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
         symbolEntries(symbols).forEach(([code, name]) => {
           expect(name, code).to.be.a('string').and.not.to.be.empty;
+        });
+      });
+    });
+
+    it('returns the native currency for each symbol', () => {
+      cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
+        const currencies = symbols[CURRENCY_KEY];
+        expect(currencies, CURRENCY_KEY).to.be.an('object');
+        ACTIVE_ALL_CODES.forEach((code) => {
+          const currency = currencies[code];
+          if (currency !== null && currency !== undefined) {
+            expect(currency, `${CURRENCY_KEY}.${code}`).to.be.a('string').and.not.to.be.empty;
+          }
         });
       });
     });
