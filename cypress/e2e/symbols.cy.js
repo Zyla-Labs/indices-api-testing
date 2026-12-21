@@ -2,6 +2,14 @@ const { PREMIUM_API_KEY } = require('../support/apiConfig');
 const { ACTIVE_ALL, ACTIVE_ALL_CODES } = require('../support/activeSymbols');
 const { HTTP } = require('../support/expectedHttpStatus');
 const { assertSymbolsError } = require('../support/symbolsHelpers');
+// Junto a los símbolos, la respuesta trae dos claves de metadatos (SymbolListing::withCoverage):
+// available_from (código → fecha) y currency (código → moneda nativa).
+const COVERAGE_KEY = 'available_from';
+const CURRENCY_KEY = 'currency';
+const META_KEYS = [COVERAGE_KEY, CURRENCY_KEY];
+const symbolEntries = (symbols) =>
+  Object.entries(symbols).filter(([code]) => !META_KEYS.includes(code));
+
 const SAMPLE_SYMBOLS = [
   { code: '000001', name: 'SSE Composite' },
   { code: 'GSPC', name: 'S&P 500' },
@@ -21,7 +29,8 @@ describe('GET /symbols — Premium plan', () => {
     it('returns the full list of supported symbols', () => {
       cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
         expect(symbols).to.be.an('object');
-        expect(Object.keys(symbols)).to.have.length(ACTIVE_ALL_CODES.length);
+        // El catálogo crece: exigimos al menos los del catálogo local (los faltantes los marca el test siguiente).
+        expect(symbolEntries(symbols).length).to.be.at.least(ACTIVE_ALL_CODES.length);
       });
     });
 
@@ -44,8 +53,34 @@ describe('GET /symbols — Premium plan', () => {
 
     it('returns non-empty string names for all symbols', () => {
       cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
-        Object.entries(symbols).forEach(([code, name]) => {
+        symbolEntries(symbols).forEach(([code, name]) => {
           expect(name, code).to.be.a('string').and.not.to.be.empty;
+        });
+      });
+    });
+
+    it('returns the native currency for each symbol', () => {
+      cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
+        const currencies = symbols[CURRENCY_KEY];
+        expect(currencies, CURRENCY_KEY).to.be.an('object');
+        ACTIVE_ALL_CODES.forEach((code) => {
+          const currency = currencies[code];
+          if (currency !== null && currency !== undefined) {
+            expect(currency, `${CURRENCY_KEY}.${code}`).to.be.a('string').and.not.to.be.empty;
+          }
+        });
+      });
+    });
+
+    it('returns available_from as a date for each symbol', () => {
+      cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
+        const coverage = symbols[COVERAGE_KEY];
+        expect(coverage, COVERAGE_KEY).to.be.an('object');
+        ACTIVE_ALL_CODES.forEach((code) => {
+          const from = coverage[code];
+          if (from !== null && from !== undefined) {
+            expect(from, `${COVERAGE_KEY}.${code}`).to.match(/^\d{4}-\d{2}-\d{2}/);
+          }
         });
       });
     });

@@ -6,6 +6,7 @@ const {
   assertTimeseriesSuccess,
   assertTimeseriesError,
   assertTimeseriesBehaviorIssue,
+  buildRangeOverLimit,
 } = require('../../support/timeseriesHelpers');
 const { formatDateISO } = require('../../support/historicalHelpers');
 
@@ -153,7 +154,7 @@ describe('GET /timeseries — Premium plan (general)', () => {
     });
 
     it('rejects a range longer than 90 days', () => {
-      const range = buildTimeseriesRange(91, endDate);
+      const range = buildRangeOverLimit(90, endDate);
       cy.getTimeseries(PREMIUM_API_KEY, {
         symbols: 'NYA',
         ...range,

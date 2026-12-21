@@ -40,6 +40,17 @@ function buildTimeseriesRange(dayCount, endDate) {
   };
 }
 
+/**
+ * Rango que supera el tope del plan por un día. La API rechaza cuando
+ * end_date - start_date > maxDays (diffInDays), así que el rango inclusivo
+ * de maxDays + 1 días todavía se acepta: hacen falta maxDays + 2.
+ * @param {number} maxDays
+ * @param {string} endDate YYYY-MM-DD
+ */
+function buildRangeOverLimit(maxDays, endDate) {
+  return buildTimeseriesRange(maxDays + 2, endDate);
+}
+
 function countDaysInRange(startDate, endDate) {
   const start = new Date(`${startDate}T12:00:00`);
   const end = new Date(`${endDate}T12:00:00`);
@@ -101,6 +112,7 @@ module.exports = {
   DATE_REGEX,
   getTimeseriesEndDate,
   buildTimeseriesRange,
+  buildRangeOverLimit,
   countDaysInRange,
   assertTimeseriesSuccess,
   assertTimeseriesError,

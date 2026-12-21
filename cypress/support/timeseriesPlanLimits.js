@@ -5,6 +5,7 @@ const {
   assertTimeseriesSuccess,
   assertTimeseriesError,
   assertTimeseriesBehaviorIssue,
+  buildRangeOverLimit,
 } = require('./timeseriesHelpers');
 
 function registerTimeseriesPlanLimitTests(planId) {
@@ -28,7 +29,7 @@ function registerTimeseriesPlanLimitTests(planId) {
     });
 
     it(`rejects a range of ${maxDays + 1} days`, () => {
-      const range = buildTimeseriesRange(maxDays + 1, endDate);
+      const range = buildRangeOverLimit(maxDays, endDate);
 
       cy.getTimeseries(plan.apiKey, {
         symbols: 'NYA',
