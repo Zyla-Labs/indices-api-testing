@@ -5,6 +5,7 @@ const {
   assertFluctuationSuccess,
   assertFluctuationError,
   assertFluctuationBehaviorIssue,
+  buildRangeOverLimit,
 } = require('./fluctuationHelpers');
 
 function registerFluctuationPlanLimitTests(planId) {
@@ -28,7 +29,7 @@ function registerFluctuationPlanLimitTests(planId) {
     });
 
     it(`rejects a range of ${maxDays + 1} days`, () => {
-      const range = buildFluctuationRange(maxDays + 1, endDate);
+      const range = buildRangeOverLimit(maxDays, endDate);
 
       cy.getFluctuation(plan.apiKey, {
         symbols: 'NYA',

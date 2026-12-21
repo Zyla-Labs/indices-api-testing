@@ -8,6 +8,7 @@ const {
   assertFluctuationError,
   assertFluctuationBehaviorIssue,
   assertFluctuationRateShape,
+  buildRangeOverLimit,
 } = require('../../support/fluctuationHelpers');
 const { formatDateISO } = require('../../support/historicalHelpers');
 const { formatUtcDate, lastBusinessDayUtc } = require('../../support/sessionDay');
@@ -163,7 +164,7 @@ describe('GET /fluctuation — Premium plan (general)', () => {
     });
 
     it('rejects a range longer than 90 days', () => {
-      const range = buildFluctuationRange(91, endDate);
+      const range = buildRangeOverLimit(90, endDate);
       cy.getFluctuation(PREMIUM_API_KEY, {
         symbols: 'NYA',
         ...range,

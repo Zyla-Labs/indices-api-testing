@@ -7,6 +7,7 @@ const { assertRatesError } = require('./httpStatusAssert');
 const {
   getTimeseriesEndDate,
   buildTimeseriesRange,
+  buildRangeOverLimit,
 } = require('./timeseriesHelpers');
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -84,6 +85,7 @@ module.exports = {
   FLUCTUATION_RATE_KEYS,
   getFluctuationEndDate: getTimeseriesEndDate,
   buildFluctuationRange: buildTimeseriesRange,
+  buildRangeOverLimit,
   assertFluctuationRateShape,
   assertFluctuationSuccess,
   assertFluctuationError,

@@ -2,6 +2,11 @@ const { PREMIUM_API_KEY } = require('../support/apiConfig');
 const { ACTIVE_ALL, ACTIVE_ALL_CODES } = require('../support/activeSymbols');
 const { HTTP } = require('../support/expectedHttpStatus');
 const { assertSymbolsError } = require('../support/symbolsHelpers');
+// La respuesta trae, junto a los símbolos, la clave available_from (objeto código → fecha).
+const COVERAGE_KEY = 'available_from';
+const symbolEntries = (symbols) =>
+  Object.entries(symbols).filter(([code]) => code !== COVERAGE_KEY);
+
 const SAMPLE_SYMBOLS = [
   { code: '000001', name: 'SSE Composite' },
   { code: 'GSPC', name: 'S&P 500' },
@@ -21,7 +26,8 @@ describe('GET /symbols — Premium plan', () => {
     it('returns the full list of supported symbols', () => {
       cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
         expect(symbols).to.be.an('object');
-        expect(Object.keys(symbols)).to.have.length(ACTIVE_ALL_CODES.length);
+        // El catálogo crece: exigimos al menos los del catálogo local (los faltantes los marca el test siguiente).
+        expect(symbolEntries(symbols).length).to.be.at.least(ACTIVE_ALL_CODES.length);
       });
     });
 
@@ -44,8 +50,21 @@ describe('GET /symbols — Premium plan', () => {
 
     it('returns non-empty string names for all symbols', () => {
       cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
-        Object.entries(symbols).forEach(([code, name]) => {
+        symbolEntries(symbols).forEach(([code, name]) => {
           expect(name, code).to.be.a('string').and.not.to.be.empty;
+        });
+      });
+    });
+
+    it('returns available_from as a date for each symbol', () => {
+      cy.getSymbols(PREMIUM_API_KEY).then(({ symbols }) => {
+        const coverage = symbols[COVERAGE_KEY];
+        expect(coverage, COVERAGE_KEY).to.be.an('object');
+        ACTIVE_ALL_CODES.forEach((code) => {
+          const from = coverage[code];
+          if (from !== null && from !== undefined) {
+            expect(from, `${COVERAGE_KEY}.${code}`).to.match(/^\d{4}-\d{2}-\d{2}/);
+          }
         });
       });
     });
