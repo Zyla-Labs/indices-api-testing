@@ -47,7 +47,8 @@ describe('GET /timeseries — Premium plan (general)', () => {
     });
 
     it('returns daily rates for each day in the range', () => {
-      cy.getTimeseries(PREMIUM_API_KEY, shortRange).then(({ data }) => {
+      // symbols es obligatorio en timeseries (sin symbols la API responde 400 symbols_not_string).
+      cy.getTimeseries(PREMIUM_API_KEY, { ...shortRange, symbols: 'NYA' }).then(({ data }) => {
         expect(data.timeseries).to.be.true;
         Object.entries(data.rates).forEach(([day, rates]) => {
           expect(day).to.match(/^\d{4}-\d{2}-\d{2}$/);
@@ -177,14 +178,12 @@ describe('GET /timeseries — Premium plan (general)', () => {
       });
     });
 
-    it('should not accept end_date as today (doc recommendation)', () => {
+    // Clientes usan end_date = hoy (revisado en las llamadas reales del 3 al 21/12/2026): se acepta.
+    it('accepts end_date as today', () => {
       const today = formatDateISO(new Date());
-      cy.getTimeseries(PREMIUM_API_KEY, {
-        start_date: buildTimeseriesRange(6, today).start_date,
-        end_date: today,
-        symbols: 'NYA',
-      }).then((result) => {
-        assertTimeseriesBehaviorIssue(result, 'end_date_is_today');
+      const range = { start_date: buildTimeseriesRange(6, today).start_date, end_date: today };
+      cy.getTimeseries(PREMIUM_API_KEY, { ...range, symbols: 'NYA' }).then((result) => {
+        assertTimeseriesSuccess(result, { ...range, limitCheckOnly: true });
       });
     });
 

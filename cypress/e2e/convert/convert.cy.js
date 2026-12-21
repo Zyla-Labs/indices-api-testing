@@ -141,12 +141,16 @@ describe('GET /convert — Premium plan (general)', () => {
       });
     });
 
-    it('rejects requests without amount parameter', () => {
+    // amount es opcional: sin amount la API convierte 1 unidad. Nadie depende de que falle
+    // (revisado en las llamadas reales del 3 al 21/12/2026).
+    it('defaults amount to 1 when it is missing', () => {
       cy.getConvert(PREMIUM_API_KEY, {
         from: 'GBP',
         to: 'JPY',
-      }).then((result) => {
-        assertConvertBehaviorIssue(result, 'missing_amount');
+      }).then(({ response, success, data }) => {
+        expect(response.status).to.eq(200);
+        expect(success).to.be.true;
+        expect(data.result).to.be.a('number').and.to.be.greaterThan(0);
       });
     });
 

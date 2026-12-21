@@ -187,14 +187,12 @@ describe('GET /fluctuation — Premium plan (general)', () => {
       });
     });
 
-    it('should not accept end_date as today (doc recommendation)', () => {
+    // Clientes usan end_date = hoy (revisado en las llamadas reales del 3 al 21/12/2026): se acepta.
+    it('accepts end_date as today', () => {
       const today = formatDateISO(new Date());
-      cy.getFluctuation(PREMIUM_API_KEY, {
-        start_date: buildFluctuationRange(6, today).start_date,
-        end_date: today,
-        symbols: 'NYA',
-      }).then((result) => {
-        assertFluctuationBehaviorIssue(result, 'end_date_is_today');
+      const range = { start_date: buildFluctuationRange(6, today).start_date, end_date: today };
+      cy.getFluctuation(PREMIUM_API_KEY, { ...range, symbols: 'NYA' }).then((result) => {
+        assertFluctuationSuccess(result, { ...range, limitCheckOnly: true });
       });
     });
 
